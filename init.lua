@@ -35,6 +35,20 @@ vim.diagnostic.enable(false)
 -- R directive highlighting (#> comments)
 vim.api.nvim_set_hl(0, "@keyword.directive.r", { fg = "#7A7A7A", bold = true })
 
+-- don't show parse errors in a separate window
+vim.g.zig_fmt_parse_errors = 0
+-- disable format-on-save from `ziglang/zig.vim`
+vim.g.zig_fmt_autosave = 0
+-- enable  format-on-save from vim.lsp + ZLS
+--
+-- Formatting with ZLS matches `zig fmt`.
+vim.api.nvim_create_autocmd("BufWritePre", {
+	pattern = { "*.zig", "*.zon" },
+	callback = function(ev)
+		vim.lsp.buf.format()
+	end,
+})
+
 if not vim.uv.fs_stat(lazypath) then
 	vim.fn.system({
 		"git",
@@ -54,7 +68,7 @@ require("lazy").setup({
 		"nvim-treesitter/nvim-treesitter",
 		build = ":TSUpdate",
 		opts = {
-			ensure_installed = { "vim", "lua", "vimdoc", "html", "css", "go", "javascript", "r", "c" },
+			ensure_installed = { "vim", "lua", "vimdoc", "html", "css", "go", "javascript", "r", "c", "zig" },
 			highlight = { enable = true },
 		},
 	},
@@ -153,6 +167,15 @@ require("lazy").setup({
 			vim.lsp.config("gopls", { capabilities = capabilities })
 			vim.lsp.config("ts_ls", { capabilities = capabilities })
 
+			vim.lsp.config("zls", {
+				capabilities = capabilities,
+				filetypes = { "zig", "zon" },
+				root_markers = { "build.zig" },
+				settings = {
+					zls = {},
+				},
+			})
+
 			-- R language server (formatting disabled, air handles it)
 			vim.lsp.config("r_language_server", {
 				capabilities = capabilities,
@@ -184,7 +207,7 @@ require("lazy").setup({
 				end,
 			})
 
-			vim.lsp.enable({ "gopls", "ts_ls", "r_language_server", "air" })
+			vim.lsp.enable({ "gopls", "ts_ls", "zls", "r_language_server", "air" })
 		end,
 	},
 
@@ -294,6 +317,50 @@ require("lazy").setup({
 					col = 1,
 				},
 			})
+		end,
+	},
+	{
+		"mfussenegger/nvim-dap",
+		dependencies = {
+			"leoluz/nvim-dap-go",
+			"rcarriga/nvim-dap-ui",
+			"theHamsta/nvim-dap-virtual-text",
+			"nvim-neotest/nvim-nio",
+			"williamboman/mason.nvim",
+		},
+		config = function()
+			local dap = require("dap")
+			local ui = require("dapui")
+
+			require("dapui").setup()
+			require("dap-go").setup()
+
+			vim.keymap.set("n", "<space>b", dap.toggle_breakpoint)
+			vim.keymap.set("n", "<space>gb", dap.run_to_cursor)
+
+			vim.keymap.set("n", "<leader>?", function()
+				require("dapui").eval(nil, { enter = true })
+			end)
+
+			vim.keymap.set("n", "<leader>c", dap.continue)
+			vim.keymap.set("n", "<leader>i", dap.step_into)
+			vim.keymap.set("n", "<eader>n", dap.step_over)
+			vim.keymap.set("n", "<leader>o", dap.step_out)
+			vim.keymap.set("n", "<leader>c", dap.step_back)
+			vim.keymap.set("n", "<leader>r", dap.restart)
+
+			dap.listeners.before.attach.dapui_config = function()
+				ui.open()
+			end
+			dap.listeners.before.launch.dapui_config = function()
+				ui.open()
+			end
+			dap.listeners.before.event_terminated.dapui_config = function()
+				ui.close()
+			end
+			dap.listeners.before.event_exited.dapui_config = function()
+				ui.close()
+			end
 		end,
 	},
 })
