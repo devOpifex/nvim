@@ -29,11 +29,10 @@ vim.keymap.set("n", "n", "nzz")
 vim.keymap.set("n", "N", "Nzz")
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
 
--- Disable diagnostics
-vim.diagnostic.enable(false)
-
 -- R directive highlighting (#> comments)
 vim.api.nvim_set_hl(0, "@keyword.directive.r", { fg = "#7A7A7A", bold = true })
+
+vim.diagnostic.config({ virtual_text = true })
 
 -- don't show parse errors in a separate window
 vim.g.zig_fmt_parse_errors = 0
@@ -78,6 +77,9 @@ require("lazy").setup({
 		priority = 1000,
 		config = function()
 			vim.cmd.colorscheme("veem")
+			for _, s in ipairs({ "Error", "Warn", "Info", "Hint" }) do
+				vim.api.nvim_set_hl(0, "DiagnosticVirtualText" .. s, { link = "Diagnostic" .. s })
+			end
 		end,
 	},
 	{
@@ -210,19 +212,6 @@ require("lazy").setup({
 			vim.lsp.enable({ "gopls", "ts_ls", "zls", "r_language_server", "air" })
 		end,
 	},
-
-	-- Supermaven: AI code completion
-	{
-		"supermaven-inc/supermaven-nvim",
-		config = function()
-			require("supermaven-nvim").setup({
-				keymaps = {
-					accept_suggestion = "<M-x>",
-				},
-			})
-		end,
-	},
-
 	-- Completion
 	{
 		"saghen/blink.cmp",
@@ -361,6 +350,32 @@ require("lazy").setup({
 			dap.listeners.before.event_exited.dapui_config = function()
 				ui.close()
 			end
+		end,
+	},
+	{
+		"akinsho/bufferline.nvim",
+		version = "*",
+		dependencies = "nvim-tree/nvim-web-devicons",
+		config = function()
+			vim.opt.termguicolors = true
+			require("bufferline").setup({
+				options = {
+					-- render as: [filetype] filename
+					name_formatter = function(buf)
+						return string.format("%s", buf.name)
+					end,
+
+					show_buffer_icons = false, -- kill the devicon
+					show_buffer_close_icons = false, -- kill the per-buffer x
+					show_close_icon = false, -- kill the global x on the far right
+				},
+			})
+		end,
+	},
+	{
+		"vapourlang/vapour-nvim",
+		config = function()
+			require("vapour").setup()
 		end,
 	},
 })
